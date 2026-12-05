@@ -139,17 +139,23 @@ async function refreshSoldCounts(force) {
   if (!force && Date.now() - soldLoadedAt < 60000) return;
   const myReq = ++soldReqId;
   const totals = {};
-  const PAGE = 1000;
-  for (let start = 0; ; start += PAGE) {
-    const { data, error } = await supabaseClient
-      .from("sales")
-      .select("product_id, quantity")
-      .not("product_id", "is", null)
-      .order("created_at", { ascending: false })
-      .range(start, start + PAGE - 1);
-    if (error) return; // keep the old order if this fails
-    data.forEach((r) => { totals[r.product_id] = (totals[r.product_id] || 0) + (Number(r.quantity) || 0); });
-    if (data.length < PAGE) break;
+  const fast = await supabaseClient.rpc("product_sold_totals");   // sold-totals.sql: one small answer
+  if (!fast.error) {
+    fast.data.forEach((r) => { totals[r.product_id] = Number(r.qty) || 0; });
+  } else {
+    // sold-totals.sql not run yet: count the sales rows page by page (slower, downloads more)
+    const PAGE = 1000;
+    for (let start = 0; ; start += PAGE) {
+      const { data, error } = await supabaseClient
+        .from("sales")
+        .select("product_id, quantity")
+        .not("product_id", "is", null)
+        .order("created_at", { ascending: false })
+        .range(start, start + PAGE - 1);
+      if (error) return; // keep the old order if this fails
+      data.forEach((r) => { totals[r.product_id] = (totals[r.product_id] || 0) + (Number(r.quantity) || 0); });
+      if (data.length < PAGE) break;
+    }
   }
   if (myReq !== soldReqId) return; // a newer request is already running
   soldByProduct = totals;
@@ -1489,7 +1495,20 @@ $("customEntryBtn").addEventListener("click", () => {
   $("customForm").reset();
   formMsg("customMsg", "");
   openModal("customModal");
+  $("ceProductBox").classList.add("hidden");
   $("ceName").focus();
+});
+
+// "Add to products": title / price / quantity boxes, custom entry se prefilled
+$("ceAddProduct").addEventListener("change", () => {
+  const on = $("ceAddProduct").checked;
+  $("ceProductBox").classList.toggle("hidden", !on);
+  if (on) {
+    $("ceProdName").value = $("ceName").value.trim();
+    $("ceProdPrice").value = $("cePrice").value;
+    if (!$("ceProdQty").value) $("ceProdQty").value = 1;
+    $("ceProdName").focus();
+  }
 });
 
 $("customForm").addEventListener("submit", async (e) => {
@@ -1503,6 +1522,19 @@ $("customForm").addEventListener("submit", async (e) => {
   if (!name) return formMsg("customMsg", "Enter a name.");
   if (isNaN(price) || price <= 0) return formMsg("customMsg", "Enter a valid price.");
 
+  // optional: also save it as a product
+  let prod = null;
+  if ($("ceAddProduct").checked) {
+    const pName = $("ceProdName").value.trim();
+    const pPrice = parseFloat($("ceProdPrice").value);
+    const pQty = parseInt($("ceProdQty").value, 10);
+    if (!pName) return formMsg("customMsg", "Enter the product title.");
+    if (isNaN(pPrice) || pPrice < 0) return formMsg("customMsg", "Enter a valid product price.");
+    if (isNaN(pQty) || pQty < 0) return formMsg("customMsg", "Enter a valid product quantity.");
+    prod = { name: pName, price: pPrice, quantity: pQty, description: desc || null, image_path: null };
+    if (categoriesReady) prod.category_id = null;
+  }
+
   const btn = $("ceSubmit");
   btn.disabled = true;
   const { error } = await supabaseClient.from("sales").insert({
@@ -1513,13 +1545,28 @@ $("customForm").addEventListener("submit", async (e) => {
     sale_date: localDate(),
     description: desc || null,
   });
-  btn.disabled = false;
+  if (error) {
+    btn.disabled = false;
+    return formMsg("customMsg", error.message);
+  }
 
-  if (error) return formMsg("customMsg", error.message);
+  let prodErr = null;
+  if (prod) {
+    const r = await supabaseClient.from("products").insert(prod);
+    prodErr = r.error;
+  }
+  btn.disabled = false;
 
   closeModal("customModal");
   await loadTodaySales();
-  toast("Custom entry added");
+  if (prod && !prodErr) {
+    await loadProducts();
+    toast("Custom entry added + saved to products");
+  } else if (prodErr) {
+    toast("Entry added, but product not saved: " + prodErr.message);
+  } else {
+    toast("Custom entry added");
+  }
 });
 // ====== BALANCE ======
 // Home bar + Balance tab. Add needs no PIN; Edit and Delete ask for the PIN.
@@ -1531,11 +1578,16 @@ let balancePin = null;      // PIN typed for the open Edit popup
 let txBalance = null;       // entry shown in the Send / Receive popup
 
 async function loadBalances() {
-  const { data, error } = await supabaseClient
+  let res = await supabaseClient
     .from("balances")
     .select("*")
     .order("sort_order", { ascending: true, nullsFirst: false })   // your order (balance_order.sql)
     .order("created_at", { ascending: true });
+  if (res.error && /sort_order/i.test(res.error.message || "")) {
+    // balance_order.sql not run yet: load them without the custom order
+    res = await supabaseClient.from("balances").select("*").order("created_at", { ascending: true });
+  }
+  const { data, error } = res;
   if (error) return toast(error.message, "error");
   balances = data;
   renderBalanceTable();
