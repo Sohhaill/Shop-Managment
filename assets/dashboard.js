@@ -1497,6 +1497,7 @@ async function loadBalances() {
   const { data, error } = await supabaseClient
     .from("balances")
     .select("*")
+    .order("sort_order", { ascending: true, nullsFirst: false })   // your order (balance_order.sql)
     .order("created_at", { ascending: true });
   if (error) return toast(error.message, "error");
   balances = data;
@@ -1528,6 +1529,17 @@ function renderBalanceBar() {
   });
 }
 
+// Move an entry one place up / down (saved in the database, so Home follows the same order)
+async function moveBalance(b, direction) {
+  const { data, error } = await supabaseClient.rpc("move_balance", { p_id: b.id, p_direction: direction });
+  if (error) {
+    const missing = error.code === "PGRST202" || /could not find the function/i.test(error.message || "");
+    return toast(missing ? "Run balance_order.sql once in Supabase (SQL Editor) to move entries." : error.message, "error");
+  }
+  if (data !== "ok" && data !== "edge") return toast("Could not move (" + data + ")", "error");
+  await loadBalances();
+}
+
 // Balance tab: table
 function renderBalanceTable() {
   const body = $("balanceBody");
@@ -1536,13 +1548,28 @@ function renderBalanceTable() {
   $("bTotal").textContent = money(balances.reduce((s, b) => s + Number(b.amount), 0));
   $("bCount").textContent = balances.length;
 
-  balances.forEach((b) => {
+  balances.forEach((b, i) => {
     const tr = document.createElement("tr");
     tr.appendChild(el("td", "", b.title));
     tr.appendChild(el("td", "balance-amount", money(b.amount)));
     tr.appendChild(el("td", "desc", b.description || "-"));
 
     const act = el("td", "actions");
+    // move up / down: the order here is the order on Home
+    const up = el("button", "act-btn move-btn", "\u25B2");
+    up.type = "button";
+    up.title = "Move up";
+    up.setAttribute("aria-label", "Move " + b.title + " up");
+    up.disabled = i === 0;
+    up.addEventListener("click", () => moveBalance(b, "up"));
+    const down = el("button", "act-btn move-btn", "\u25BC");
+    down.type = "button";
+    down.title = "Move down";
+    down.setAttribute("aria-label", "Move " + b.title + " down");
+    down.disabled = i === balances.length - 1;
+    down.addEventListener("click", () => moveBalance(b, "down"));
+    act.appendChild(up);
+    act.appendChild(down);
     act.appendChild(makeEyeButton(b));
     [
       ["Edit", "", () => startEditBalance(b)],
@@ -3702,10 +3729,29 @@ function renderCustomerPage(err) {
 }
 
 // ---- preview tab ----
+// Is the shop open right now? Same rule as get_customer_page() in customer_page.sql.
+function cpIsOpenNow() {
+  const r = cpRow;
+  if (!(r.auto_status && r.open_time && r.close_time)) return !!r.is_open;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: r.tz || "Asia/Karachi", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short",
+  }).formatToParts(new Date());
+  const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+  const now = get("hour").replace("24", "00") + ":" + get("minute");
+  const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+  const o = r.open_time.slice(0, 5), c = r.close_time.slice(0, 5);
+  if (r.off_day != null && dow === Number(r.off_day)) return false;
+  if (o < c) return now >= o && now < c;
+  if (o > c) return now >= o || now < c;
+  return true;
+}
+
 function renderCpPreview() {
-  const open = !!cpRow.is_open;
-  $("cpPill").textContent = open ? "Shop is OPEN" : "Shop is CLOSED";
+  const auto = !!(cpRow.auto_status && cpRow.open_time && cpRow.close_time);
+  const open = cpIsOpenNow();
+  $("cpPill").textContent = (open ? "Shop is OPEN" : "Shop is CLOSED") + (auto ? " (automatic)" : "");
   $("cpPill").className = "cp-pill " + (open ? "open" : "closed");
+  $("cpToggleOpen").classList.toggle("hidden", auto);   // the clock decides, no manual button
   $("cpToggleOpen").textContent = open ? "Mark as Closed" : "Mark as Open";
   $("cpOpenLink").href = cpPageUrl();
   const src = cpPageUrl() + "&preview=1";
@@ -3849,6 +3895,11 @@ $("ceRegen").addEventListener("click", async () => {
 function fillCpForm() {
   if (!cpRow) return;
   $("ceIsOpen").checked = !!cpRow.is_open;
+  $("ceAuto").checked = !!cpRow.auto_status;
+  $("ceOpenTime").value = (cpRow.open_time || "").slice(0, 5);
+  $("ceCloseTime").value = (cpRow.close_time || "").slice(0, 5);
+  $("ceOffDay").value = cpRow.off_day == null ? "" : String(cpRow.off_day);
+  showCpAuto();
   $("ceNote").value = cpRow.status_note || "";
   $("ceAnn").value = cpRow.announcement || "";
   $("ceWa").value = cpRow.whatsapp || "";
@@ -3880,14 +3931,29 @@ function renderCpShopSummary() {
   });
 }
 
+// the times only show while "automatic" is on; the manual open switch is hidden then
+function showCpAuto() {
+  const on = $("ceAuto").checked;
+  $("ceAutoBox").classList.toggle("hidden", !on);
+  $("ceIsOpenLine").classList.toggle("hidden", on);
+}
+$("ceAuto").addEventListener("change", showCpAuto);
+
 $("ceForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   formMsg("ceMsg", "");
+  if ($("ceAuto").checked && (!$("ceOpenTime").value || !$("ceCloseTime").value)) {
+    return formMsg("ceMsg", "Choose both the opening time and the closing time.");
+  }
   const wa = $("ceWa").value.trim();
   if (wa && !cpWaOk(wa)) return formMsg("ceMsg", "The WhatsApp number does not look right. Example: 0317 1234567");
 
   const payload = {
     is_open: $("ceIsOpen").checked,
+    auto_status: $("ceAuto").checked,
+    open_time: $("ceOpenTime").value || null,
+    close_time: $("ceCloseTime").value || null,
+    off_day: $("ceOffDay").value === "" ? null : Number($("ceOffDay").value),
     status_note: $("ceNote").value.trim() || null,
     announcement: $("ceAnn").value.trim() || null,
     whatsapp: wa || null,

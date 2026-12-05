@@ -1540,3 +1540,17 @@ td.actions .bb-eye {
 /* ===== Sale management: Remove button ===== */
 .sale-act-col { width: 1%; }
 .sale-act { text-align: right; white-space: nowrap; }
+
+.ce-auto { margin: 6px 0 10px; padding: 12px; border: 1px dashed var(--border); border-radius: 10px; }
+
+/* Balance tab: move up / down */
+.move-btn { padding: 7px 10px; min-width: 34px; }
+.move-btn:disabled { opacity: .35; }
+
+/* Balance tab on a phone: the buttons wrap onto two lines so nothing is hidden off-screen */
+@media (max-width: 768px) {
+  #balanceBody td { padding-left: 8px; padding-right: 8px; }
+  #view-balance th:nth-child(3), #balanceBody td.desc { display: none; }   /* the note is in the Edit popup; room for the buttons */
+  #balanceBody td.actions { width: 140px; flex-wrap: wrap; gap: 6px; }
+  #balanceBody td.actions .act-btn, #balanceBody td.actions .bb-eye { margin: 0; }
+}
