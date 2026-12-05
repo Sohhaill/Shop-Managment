@@ -163,6 +163,7 @@
       <main class="content">
         <!-- ===== HOME ===== -->
         <section id="view-home" class="view">
+          <div class="home-top">
           <!-- Shop banner: shop logo + name + details (set in the Shop Info tab) -->
           <div class="shop-banner" id="shopBanner">
             <div class="shop-banner-logo" id="shopBannerLogo"></div>
@@ -188,8 +189,10 @@
               Generate Bill
             </button>
           </div>
+          </div>
 
-          <!-- Tasks and Notes sit side by side so the products keep their space -->
+          <div class="home-grid">
+          <!-- Tasks and Notes: a side rail on a big screen, a compact strip above on a phone -->
           <div class="home-info">
             <!-- Tasks that need attention: very high priority + due today / overdue (click -> Task Reminder tab) -->
             <div class="home-tasks hidden" id="homeTasks">
@@ -204,7 +207,6 @@
             </div>
           </div>
 
-          <div class="home-grid">
             <!-- Left: today's sale -->
             <aside class="panel sale-panel">
               <div class="panel-head">

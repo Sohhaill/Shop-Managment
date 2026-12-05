@@ -132,7 +132,7 @@ async function loadProducts() {
 
 // Home: product cards with search
 function renderGrid() {
-  renderCatChips($("homeCats"), homeCat, (k) => { homeCat = k; renderGrid(); });
+  renderCatChips($("homeCats"), homeCat, (k) => { homeCat = k; searchCatAuto.home = null; renderGrid(); });
   const list = filterProducts(products, $("searchBox").value, homeCat, false);
   const grid = $("productGrid");
   grid.innerHTML = "";
@@ -168,8 +168,15 @@ function productCard(p, onAdd, label = "Add") {
   card.appendChild(btn);
   return card;
 }
-$("searchBox").addEventListener("input", renderGrid);
-$("mgSearch").addEventListener("input", renderProductsTable);
+// Typing a category's full name in the search box switches that category button on (shows all its products)
+$("searchBox").addEventListener("input", () => {
+  searchPicksCategory("home", $("searchBox").value, () => homeCat, (k) => { homeCat = k; });
+  renderGrid();
+});
+$("mgSearch").addEventListener("input", () => {
+  searchPicksCategory("mg", $("mgSearch").value, () => mgCat, (k) => { mgCat = k; });
+  renderProductsTable();
+});
 
 // Manage Products: table
 function renderProductsTable() {
@@ -180,7 +187,7 @@ function renderProductsTable() {
   $("pCount").textContent = products.length;
   $("pUnits").textContent = units.toLocaleString("en-US");
 
-  renderCatChips($("mgCats"), mgCat, (k) => { mgCat = k; renderProductsTable(); });
+  renderCatChips($("mgCats"), mgCat, (k) => { mgCat = k; searchCatAuto.mg = null; renderProductsTable(); });
   const list = filterProducts(products, $("mgSearch").value, mgCat, true);
 
   const body = $("productsBody");
@@ -3162,9 +3169,27 @@ async function loadCategories(quiet) {
   renderCategoryViews();
 }
 
+// The search box and the category buttons work together: when the typed text is exactly a category's name
+// (any capital / small letters), that category's button turns on. When the text stops matching, the button
+// that was on before goes back. Clicking a button yourself always wins (it clears this).
+const searchCatAuto = { home: null, mg: null };   // { prev } while a category was switched on by typing
+function searchPicksCategory(which, text, getCur, setCur) {
+  const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const q = norm(text);
+  const hit = q ? categories.find((c) => norm(c.name) === q) : null;
+  const auto = searchCatAuto[which];
+  if (hit) {
+    if (!auto) searchCatAuto[which] = { prev: getCur() };
+    setCur(hit.id);
+  } else if (auto) {
+    setCur(auto.prev);
+    searchCatAuto[which] = null;
+  }
+}
+
 // Products matching the search words (name, category name, and description in Manage Products) + the selected button
 function filterProducts(list, query, sel, withDesc) {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().replace(/\s+/g, " ").toLowerCase();
   return list.filter((p) => {
     if (sel === "none") {
       if (p.category_id) return false;

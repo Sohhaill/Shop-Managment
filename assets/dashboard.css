@@ -1554,3 +1554,95 @@ td.actions .bb-eye {
   #balanceBody td.actions { width: 140px; flex-wrap: wrap; gap: 6px; }
   #balanceBody td.actions .act-btn, #balanceBody td.actions .bb-eye { margin: 0; }
 }
+
+/* =====================================================================
+   HOME LAYOUT: products stay near the top, Tasks + Notes get their own place
+   - big screen: [ Today's sale | Products | Tasks + Notes side rail ]
+   - tablet:     Tasks + Notes strip on top, then [ Today's sale | Products ]
+   - phone:      Tasks + Notes strip, then Products, then Today's sale
+   ===================================================================== */
+.home-top {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  flex-shrink: 0;
+}
+.home-top .shop-banner,
+.home-top .balance-bar { min-width: 0; }
+.home-top .shop-banner-logo { width: 48px; height: 48px; }
+.home-top .shop-banner-text h2 { font-size: 18px; }
+
+.home-grid { grid-template-columns: 320px minmax(0, 1fr); grid-template-areas: "rail rail" "sale products"; }
+.home-grid > .home-info { grid-area: rail; }
+.home-grid > .sale-panel { grid-area: sale; }
+.home-grid > .products-panel { grid-area: products; }
+.home-grid { grid-template-rows: auto minmax(0, 1fr); }
+.home-grid:has(> .home-info:not(:has(> :not(.hidden)))) { grid-template-rows: minmax(0, 1fr); }
+
+@media (min-width: 1200px) {
+  .home-grid {
+    grid-template-columns: 320px minmax(0, 1fr) 300px;
+    grid-template-areas: "sale products rail";
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* no urgent tasks and no notes: no empty column */
+  .home-grid:has(> .home-info:not(:has(> :not(.hidden)))) {
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-areas: "sale products";
+  }
+  .home-grid > .home-info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .home-grid > .home-info .home-tasks,
+  .home-grid > .home-info .home-notes { flex: 0 0 auto; padding: 10px 12px 6px; }
+  .home-grid > .home-info .ht-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding-bottom: 4px; }
+  .home-grid > .home-info .ht-list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: 260px;
+    padding: 6px 2px 8px;
+  }
+  .home-grid > .home-info .ht-chip { max-width: none; width: 100%; }
+  .home-grid > .home-info .hn-list {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: hidden;
+    overflow-y: auto;
+
+    padding: 6px 2px 8px;
+  }
+  .home-grid > .home-info .note-card.home { flex: 0 0 auto; max-width: none; width: 100%; }
+}
+
+@media (max-width: 768px) {
+  .home-top { grid-template-columns: 1fr; gap: 12px; }
+  .home-grid { grid-template-areas: none; grid-template-rows: none; display: flex; flex-direction: column; gap: 12px; }
+  .home-grid > .home-info { order: 0; }
+  .home-grid > .products-panel { order: 1; }
+  .home-grid > .sale-panel { order: 2; }
+  /* one slim row each, swipe sideways: they never push the products down */
+  .home-grid > .home-info .ht-list { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; }
+  .home-grid > .home-info .ht-chip { flex: 0 0 auto; }
+}
+
+@media (max-width: 768px) {
+  /* a slimmer top on the phone so the products start higher */
+  .home-top .shop-banner { padding: 8px 12px; gap: 10px; }
+  .home-top .shop-banner-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-top .shop-banner-text p + p { display: none; }
+  #view-home div#balanceBar { display: flex; flex-wrap: nowrap; gap: 8px; padding: 6px 8px; }
+  #view-home #balanceBar .bb-label { display: none; }
+  #view-home #balanceBar .bb-list { padding: 4px 2px; }
+  #view-home #balanceBar .bb-bill-btn { padding: 9px 12px; font-size: 13px; white-space: nowrap; display: none;}
+}
+
+/* tablet and phone: the task chips are one swipeable row (no half-cut chip) */
+@media (max-width: 1199px) {
+  .home-grid > .home-info .ht-list { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; }
+  .home-grid > .home-info .ht-chip { flex: 0 0 auto; }
+}
