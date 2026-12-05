@@ -2947,6 +2947,14 @@ function renderTasks() {
 }
 
 // Home page: very high + high priority tasks, and tasks due today / overdue. They ring forever.
+// home-info khali (no tasks, no notes) -> home-grid par "home-info-empty" class
+function syncHomeRail() {
+  const grid = $("homeNotes").closest(".home-grid");
+  if (!grid) return;
+  const empty = $("homeTasks").classList.contains("hidden") && $("homeNotes").classList.contains("hidden");
+  grid.classList.toggle("home-info-empty", empty);
+}
+
 function renderHomeTasks() {
   const urgent = sortTasks(
     tasks.filter((t) => t.priority === "very_high" || t.priority === "high" || (t.due_date && daysFromToday(t.due_date) <= 0))
@@ -2967,6 +2975,7 @@ function renderHomeTasks() {
     chip.addEventListener("click", openTasksTab);
     list.appendChild(chip);
   });
+  syncHomeRail();
 }
 
 // Filters
@@ -3667,6 +3676,7 @@ $("noteSearch").addEventListener("input", renderNotes);
 function renderHomeNotes() {
   const list = sortedNotes().slice(0, HOME_NOTES_MAX);
   $("homeNotes").classList.toggle("hidden", list.length === 0);
+  syncHomeRail();
   const wrap = $("homeNotesList");
   wrap.innerHTML = "";
   list.forEach((n) => {

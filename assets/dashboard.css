@@ -1577,8 +1577,14 @@ td.actions .bb-eye {
 .home-grid > .sale-panel { grid-area: sale; }
 .home-grid > .products-panel { grid-area: products; }
 .home-grid { grid-template-rows: auto minmax(0, 1fr); }
-.home-grid:has(> .home-info:not(:has(> :not(.hidden)))) { grid-template-rows: minmax(0, 1fr); }
-
+/* no tasks and no notes: the rail row disappears, sale + products move up and take its place */
+.home-grid:has(> .home-info:not(:has(> :not(.hidden)))) {
+  grid-template-areas: "sale products";
+  grid-template-rows: minmax(0, 1fr);
+}
+.home-grid.home-info-empty {
+    grid-template-columns: 320px minmax(0, 1fr) 0px;
+}
 @media (min-width: 1200px) {
   section#view-bill .home-grid {
  grid-template-columns: 320px minmax(0, 1fr) 0px;
