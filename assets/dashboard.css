@@ -1580,6 +1580,9 @@ td.actions .bb-eye {
 .home-grid:has(> .home-info:not(:has(> :not(.hidden)))) { grid-template-rows: minmax(0, 1fr); }
 
 @media (min-width: 1200px) {
+  section#view-bill .home-grid {
+ grid-template-columns: 320px minmax(0, 1fr) 0px;
+  }
   .home-grid {
     grid-template-columns: 320px minmax(0, 1fr) 300px;
     grid-template-areas: "sale products rail";

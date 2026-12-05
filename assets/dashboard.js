@@ -123,6 +123,7 @@ async function loadProducts() {
   const { data, error } = await supabaseClient.from("products").select("*").order("name");
   if (error) return toast(error.message, "error");
   products = data;
+  refreshSoldCounts(false);
   renderGrid();
   renderBillGrid();
   renderProductsTable();
@@ -130,10 +131,38 @@ async function loadProducts() {
   renderCategoryViews();
 }
 
+// How many pieces of each product were ever sold (used to put best sellers first on Home)
+let soldByProduct = {};
+let soldLoadedAt = 0;
+let soldReqId = 0;
+async function refreshSoldCounts(force) {
+  if (!force && Date.now() - soldLoadedAt < 60000) return;
+  const myReq = ++soldReqId;
+  const totals = {};
+  const PAGE = 1000;
+  for (let start = 0; ; start += PAGE) {
+    const { data, error } = await supabaseClient
+      .from("sales")
+      .select("product_id, quantity")
+      .not("product_id", "is", null)
+      .order("created_at", { ascending: false })
+      .range(start, start + PAGE - 1);
+    if (error) return; // keep the old order if this fails
+    data.forEach((r) => { totals[r.product_id] = (totals[r.product_id] || 0) + (Number(r.quantity) || 0); });
+    if (data.length < PAGE) break;
+  }
+  if (myReq !== soldReqId) return; // a newer request is already running
+  soldByProduct = totals;
+  soldLoadedAt = Date.now();
+  renderGrid();
+}
+
 // Home: product cards with search
 function renderGrid() {
   renderCatChips($("homeCats"), homeCat, (k) => { homeCat = k; searchCatAuto.home = null; renderGrid(); });
-  const list = filterProducts(products, $("searchBox").value, homeCat, false);
+  // best-selling product first, then the next one, and so on (never-sold products stay A-Z at the end)
+  const list = filterProducts(products, $("searchBox").value, homeCat, false)
+    .sort((a, b) => (soldByProduct[b.id] || 0) - (soldByProduct[a.id] || 0));
   const grid = $("productGrid");
   grid.innerHTML = "";
 
@@ -303,6 +332,7 @@ async function loadTodaySales() {
   if (error) return toast(error.message, "error");
   todaySales = data;
   renderTodaySales();
+  refreshSoldCounts(true); // a sale was added or removed: refresh the best-seller order
 }
 
 function renderTodaySales() {
