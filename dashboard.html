@@ -175,25 +175,26 @@
             <button type="button" id="shopBannerEdit" class="act-btn">
               Edit
             </button>
+            <button type="button" class="fold-btn" id="bannerFold" aria-expanded="true" aria-label="Minimize shop banner" title="Minimize / maximize">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
 
           <!-- Top bar: every balance with its title and total (click one to send / receive) -->
           <div class="balance-bar" id="balanceBar">
             <span class="bb-label">Balance</span>
             <div class="bb-list" id="balanceBarList"></div>
-            <button
-              type="button"
-              id="homeBillBtn"
-              class="primary-btn bb-bill-btn"
-            >
-              Generate Bill
-            </button>
           </div>
           </div>
 
           <div class="home-grid">
           <!-- Tasks and Notes: a side rail on a big screen, a compact strip above on a phone -->
-          <div class="home-info">
+          <div class="home-info" id="homeInfo">
+            <button type="button" class="rail-fold" id="railFold" aria-expanded="true" title="Minimize / maximize">
+              <span class="rail-fold-label">Tasks &amp; Notes</span>
+              <svg class="rail-fold-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="home-info-body">
             <!-- Tasks that need attention: very high priority + due today / overdue (click -> Task Reminder tab) -->
             <div class="home-tasks hidden" id="homeTasks">
               <span class="ht-label">Tasks</span>
@@ -204,6 +205,7 @@
             <div class="home-notes hidden" id="homeNotes">
               <span class="ht-label">Notes</span>
               <div class="hn-list" id="homeNotesList"></div>
+            </div>
             </div>
           </div>
 
@@ -310,6 +312,7 @@
                   placeholder="Search product or category..."
                   autocomplete="off"
                 />
+                <button type="button" id="homeBillBtn" class="primary-btn head-bill-btn">Generate Bill</button>
               </div>
               <div class="cat-chips hidden" id="homeCats"></div>
               <div id="productGrid" class="product-grid"></div>

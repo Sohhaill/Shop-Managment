@@ -1369,13 +1369,13 @@ textarea:focus {
 
 
 /* ===== Home: Tasks + Notes side by side, products keep enough room ===== */
-.home-info {
+.home-info-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 16px;
   flex-shrink: 0;
 }
-.home-info:not(:has(> :not(.hidden))) { display: none; } /* nothing to show: no empty gap */
+.home-info:not(:has(.home-tasks:not(.hidden), .home-notes:not(.hidden))) { display: none; } /* nothing to show: no empty gap */
 .home-info .home-tasks,
 .home-info .home-notes {
   flex-direction: column;
@@ -1578,7 +1578,7 @@ td.actions .bb-eye {
 .home-grid > .products-panel { grid-area: products; }
 .home-grid { grid-template-rows: auto minmax(0, 1fr); }
 /* no tasks and no notes: the rail row disappears, sale + products move up and take its place */
-.home-grid:has(> .home-info:not(:has(> :not(.hidden)))) {
+.home-grid:has(> .home-info:not(:has(.home-tasks:not(.hidden), .home-notes:not(.hidden)))) {
   grid-template-areas: "sale products";
   grid-template-rows: minmax(0, 1fr);
 }
@@ -1595,11 +1595,11 @@ td.actions .bb-eye {
     grid-template-rows: minmax(0, 1fr);
   }
   /* no urgent tasks and no notes: no empty column */
-  .home-grid:has(> .home-info:not(:has(> :not(.hidden)))) {
+  .home-grid:has(> .home-info:not(:has(.home-tasks:not(.hidden), .home-notes:not(.hidden)))) {
     grid-template-columns: 320px minmax(0, 1fr);
     grid-template-areas: "sale products";
   }
-  .home-grid > .home-info {
+  .home-grid > .home-info > .home-info-body {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -1714,4 +1714,112 @@ td.actions .bb-eye {
 @keyframes ceFade {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
+}
+
+/* =====================================================================
+   HOME: minimize / maximize  (shop banner, Tasks + Notes rail)
+   - banner minimized -> only the logo stays, the Balance bar grows wider
+   - rail minimized   -> a slim strip, the Products panel grows wider
+   - Generate Bill sits in the Products header (desktop only)
+   ===================================================================== */
+:root { --fold-ease: cubic-bezier(.4, 0, .2, 1); --fold-time: .38s; }
+
+.fold-btn {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .2s, color .2s, transform .2s;
+}
+.fold-btn:hover { background: var(--border); color: var(--text); }
+.fold-btn:active { transform: scale(.92); }
+.fold-btn svg,
+.rail-fold-ico { transition: transform var(--fold-time) var(--fold-ease); }
+
+/* ---- shop banner ---- */
+.home-top {
+  --banner-w: clamp(260px, 32vw, 380px);
+  grid-template-columns: var(--banner-w) minmax(0, 1fr);
+  transition: grid-template-columns var(--fold-time) var(--fold-ease);
+}
+.shop-banner { overflow: hidden; transition: padding var(--fold-time) var(--fold-ease), gap var(--fold-time) var(--fold-ease); }
+.shop-banner-text, #shopBannerEdit {
+  transition: opacity .25s ease, flex var(--fold-time) var(--fold-ease), width var(--fold-time) var(--fold-ease), padding var(--fold-time) var(--fold-ease);
+}
+#shopBannerEdit { white-space: nowrap; }
+/* one line each (so the banner keeps its height while it folds) */
+.shop-banner-text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-banner-logo { transition: width var(--fold-time) var(--fold-ease), height var(--fold-time) var(--fold-ease); }
+
+@media (min-width: 769px) {
+  .home-top.banner-min { --banner-w: 112px; }
+  .home-top.banner-min .shop-banner { padding: 12px 10px; gap: 0; }
+  .home-top.banner-min .shop-banner-text,
+  .home-top.banner-min #shopBannerEdit {
+    opacity: 0; flex: 0 0 0; width: 0; min-width: 0;
+    padding-left: 0; padding-right: 0; border-width: 0; margin: 0;
+    overflow: hidden; pointer-events: none;
+  }
+  .home-top.banner-min .fold-btn { margin-left: 8px; }
+  .home-top.banner-min .fold-btn svg { transform: rotate(180deg); }
+}
+@media (max-width: 768px) { .fold-btn { display: none; } }
+
+/* ---- Generate Bill: Products header ---- */
+.head-bill-btn { flex-shrink: 0; padding: 8px 14px; white-space: nowrap; }
+.products-panel .panel-head { justify-content: flex-start; }
+.products-panel .panel-head input { margin-left: auto; flex: 1 1 200px; }
+@media (max-width: 768px) { #view-home .head-bill-btn { display: none; } }
+
+/* ---- Tasks + Notes rail ---- */
+.home-info { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; }
+.home-info-body { min-height: 0; overflow: hidden; transition: opacity .25s ease; }
+.rail-fold {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.rail-fold:hover { background: var(--border); color: var(--text); }
+.rail-fold-ico { flex-shrink: 0; }
+.rail-fold-label { white-space: nowrap; }
+
+/* tablet + phone: the strip folds up like an accordion */
+@media (max-width: 1199px) {
+  .home-info { transition: grid-template-rows var(--fold-time) var(--fold-ease), gap var(--fold-time) var(--fold-ease); }
+  .rail-fold-ico { transform: rotate(-90deg); }
+  .home-grid.rail-min > .home-info { grid-template-rows: auto 0fr; gap: 0; }
+  .home-grid.rail-min > .home-info .home-info-body { opacity: 0; pointer-events: none; }
+  .home-grid.rail-min .rail-fold-ico { transform: rotate(90deg); }
+}
+
+/* big screen: the side rail slims down to a strip */
+@media (min-width: 1200px) {
+  .home-grid { transition: grid-template-columns var(--fold-time) var(--fold-ease); }
+  .home-grid > .home-info { overflow: hidden; }
+  .home-grid > .home-info > .home-info-body { overflow-y: auto; min-width: 280px; }
+  .home-grid.rail-min:not(.home-info-empty) { grid-template-columns: 320px minmax(0, 1fr) 44px; }
+  .home-grid.rail-min > .home-info .home-info-body { opacity: 0; pointer-events: none; }
+  .home-grid.rail-min .rail-fold-ico { transform: rotate(180deg); }
+  .home-grid.rail-min .rail-fold { flex-direction: column; padding: 10px 0; }
+  .home-grid.rail-min .rail-fold-label { writing-mode: vertical-rl; }
+  .rail-fold-label { transition: opacity .2s; }
+}
+
+/* tablet: Generate Bill + title on one line, the search box gets its own full-width line */
+@media (min-width: 769px) and (max-width: 1199px) {
+  .products-panel .panel-head { flex-wrap: wrap; }
+  .products-panel .panel-head h2 { margin-right: auto; }
+  .products-panel .panel-head input { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; }
 }

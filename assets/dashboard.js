@@ -141,7 +141,7 @@ async function refreshSoldCounts(force) {
   const totals = {};
   const fast = await supabaseClient.rpc("product_sold_totals");   // sold-totals.sql: one small answer
   if (!fast.error) {
-    fast.data.forEach((r) => { totals[r.product_id] = Number(r.qty) || 0; });
+    (fast.data || []).forEach((r) => { totals[r.product_id] = Number(r.qty) || 0; });
   } else {
     // sold-totals.sql not run yet: count the sales rows page by page (slower, downloads more)
     const PAGE = 1000;
@@ -2586,6 +2586,29 @@ $("stockForm").addEventListener("submit", async (e) => {
   await loadProducts();
   toast(p.name + ": stock is now " + newQty);
 });
+
+
+// ====== HOME: minimize / maximize (shop banner + Tasks/Notes rail) ======
+// The shop banner choice is remembered in this browser. Tasks + Notes always start maximized (opened) on every load.
+(function homeFold() {
+  const KEY = "homeFold";
+  let st = { banner: false, rail: false };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* no storage: fine */ }
+  st.rail = false; // Tasks + Notes: always maximized when the page opens
+  const top = document.querySelector(".home-top");
+  const grid = $("homeInfo").closest(".home-grid");
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ banner: st.banner })); } catch (e) { /* ignore */ } };
+  function apply() {
+    top.classList.toggle("banner-min", st.banner);
+    grid.classList.toggle("rail-min", st.rail);
+    $("bannerFold").setAttribute("aria-expanded", String(!st.banner));
+    $("bannerFold").setAttribute("aria-label", st.banner ? "Maximize shop banner" : "Minimize shop banner");
+    $("railFold").setAttribute("aria-expanded", String(!st.rail));
+  }
+  $("bannerFold").addEventListener("click", () => { st.banner = !st.banner; save(); apply(); });
+  $("railFold").addEventListener("click", () => { st.rail = !st.rail; save(); apply(); });
+  apply();
+})();
 
 // ====== HOME: Generate Bill shortcut ======
 $("homeBillBtn").addEventListener("click", () => {
