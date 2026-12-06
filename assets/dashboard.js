@@ -1815,7 +1815,7 @@ async function submitTx(type) {
     p_id: txBalance.id,
     p_type: type,
     p_amount: amount,
-    p_sale_amount: sale > 0 ? sale : null,
+    p_sale_amount: sale,   // 0 or empty still makes a Rs 0 line in today's sale (balance_sale_zero.sql)
     p_description: $("txDesc").value.trim() || null,
     p_date: localDate(),
   });
