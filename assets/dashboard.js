@@ -79,9 +79,21 @@ function goLogin() {
 }
 
 // ====== MODALS ======
-function openModal(id) { $(id).classList.remove("hidden"); }
+// Popups fade + pop in, and fade out when closed (the page behind is blurred by CSS)
+const modalCloseTimers = {};
+function openModal(id) {
+  clearTimeout(modalCloseTimers[id]);
+  $(id).classList.remove("closing", "hidden");
+}
 function closeModal(id) {
-  $(id).classList.add("hidden");
+  const m = $(id);
+  if (!m.classList.contains("hidden") && !m.classList.contains("closing") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    m.classList.add("closing");
+    modalCloseTimers[id] = setTimeout(() => { m.classList.add("hidden"); m.classList.remove("closing"); }, 200);
+  } else if (!m.classList.contains("closing")) {
+    m.classList.add("hidden");
+  }
   if (id === "pinModal") cancelPin();      // a closed PIN popup counts as "cancelled"
   if (id === "entryModal") entryPin = null; // forget the PIN when the entry popup closes
   if (id === "balanceModal") balancePin = null; // same for the Balance edit popup

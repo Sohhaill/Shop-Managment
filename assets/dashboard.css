@@ -1823,3 +1823,89 @@ td.actions .bb-eye {
   .products-panel .panel-head h2 { margin-right: auto; }
   .products-panel .panel-head input { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; }
 }
+
+
+/* =====================================================================
+   POLISH: smooth animations, blurred popups, softer depth
+   (everything below respects "reduce motion" in the device settings)
+   ===================================================================== */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-pop: cubic-bezier(.2, .9, .3, 1.15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .12);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, .18);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, .45);
+}
+:root[data-theme="light"], :root.light { --shadow-md: 0 6px 18px rgba(20, 30, 50, .10); --shadow-lg: 0 24px 60px rgba(20, 30, 50, .28); }
+
+/* ---- Popups: the page behind turns blurry, the box pops in, and pops out when closed ---- */
+.modal {
+  background: rgba(8, 10, 14, .42);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(9px) saturate(1.15);
+}
+.modal-box { box-shadow: var(--shadow-lg); }
+.modal:not(.hidden) { animation: modalFade .28s ease both; }
+.modal:not(.hidden) .modal-box { animation: modalPop .38s var(--ease-pop) both; }
+.modal.closing { animation: modalFadeOut .2s ease forwards; pointer-events: none; }
+.modal.closing .modal-box { animation: modalPopOut .2s ease forwards; }
+@keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modalPop { from { opacity: 0; transform: translateY(18px) scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes modalPopOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(.97); } }
+.modal-close { border-radius: 8px; transition: background .2s, color .2s, transform .25s var(--ease-out); }
+.modal-close:hover { background: rgba(128, 128, 128, .2); transform: rotate(90deg); }
+
+/* ---- Tabs: each page eases in ---- */
+.view:not(.hidden) { animation: viewIn .4s var(--ease-out); }
+@keyframes viewIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ---- Menu ---- */
+.nav-item { transition: background .2s, color .2s, transform .2s var(--ease-out), box-shadow .2s; }
+.nav-item:hover:not(.active) { transform: translateX(4px); }
+.nav-item.active { box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* ---- Buttons: lift on hover, press on click ---- */
+.primary-btn, .act-btn, .cat-chip, .add-btn, .icon-btn, button[type="submit"] {
+  transition: background .2s, color .2s, border-color .2s, box-shadow .25s var(--ease-out), transform .18s var(--ease-out), opacity .2s;
+}
+.primary-btn:hover:not(:disabled), .add-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+.act-btn:hover:not(:disabled), .cat-chip:hover { transform: translateY(-1px); }
+.primary-btn:active:not(:disabled), .act-btn:active:not(:disabled), .add-btn:active:not(:disabled),
+.cat-chip:active, .nav-item:active, button[type="submit"]:active { transform: scale(.96); box-shadow: none; }
+
+/* ---- Cards and panels ---- */
+.panel { box-shadow: var(--shadow-sm); transition: box-shadow .3s var(--ease-out), border-color .3s, background-color .3s; }
+.product-card { transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), border-color .25s; animation: cardIn .3s var(--ease-out) both; }
+.product-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow-md); }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.sale-item { animation: itemIn .35s var(--ease-out) both; }
+@keyframes itemIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.note-card, .ht-chip { transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+.note-card:hover, .ht-chip:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+tbody tr { transition: background-color .2s; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* ---- Inputs ---- */
+input, textarea, select { transition: border-color .2s, box-shadow .25s var(--ease-out), background-color .2s; }
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent); }
+
+/* ---- Toast slides up ---- */
+.toast:not(.hidden) { animation: toastIn .4s var(--ease-pop) both; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* ---- Light / dark switch fades instead of jumping ---- */
+body, .topbar, .sidebar, .panel, .modal-box, .balance-bar, .shop-banner, .home-tasks, .home-notes, .product-card {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: .3s;
+}
+
+/* ---- Smooth scrolling + nicer thin scrollbars on desktop ---- */
+html { scroll-behavior: smooth; }
+@media (hover: hover) and (pointer: fine) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
