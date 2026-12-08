@@ -1629,7 +1629,7 @@ td.actions .bb-eye {
 }
 
 @media (max-width: 768px) {
-  .home-top { grid-template-columns: 1fr; gap: 12px; }
+  .home-top { grid-template-columns: 1fr !important; gap: 12px; }
   .home-grid { grid-template-areas: none; grid-template-rows: none; display: flex; flex-direction: column; gap: 12px; }
   .home-grid > .home-info { order: 0; }
   .home-grid > .products-panel { order: 1; }
