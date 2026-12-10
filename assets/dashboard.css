@@ -1842,7 +1842,7 @@ td.actions .bb-eye {
 .modal {
   background: rgba(8, 10, 14, .42);
   -webkit-backdrop-filter: blur(9px) saturate(1.15);
-  backdrop-filter: blur(9px) saturate(1.15);
+  backdrop-filter: blur(15px) saturate(1.15);
 }
 .modal-box { box-shadow: var(--shadow-lg); }
 .modal:not(.hidden) { animation: modalFade .28s ease both; }
